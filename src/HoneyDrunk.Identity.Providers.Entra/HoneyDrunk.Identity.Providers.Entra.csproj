@@ -7,7 +7,7 @@
   <ItemGroup>
     <PackageReference Include="HoneyDrunk.Auth" Version="0.6.2" />
     <PackageReference Include="HoneyDrunk.Kernel" Version="0.8.2" />
-    <PackageReference Include="Microsoft.IdentityModel.Protocols.OpenIdConnect" Version="8.23.0" />
+    <PackageReference Include="Microsoft.IdentityModel.Protocols.OpenIdConnect" Version="8.25.0" />
   </ItemGroup>
 
   <PropertyGroup>
