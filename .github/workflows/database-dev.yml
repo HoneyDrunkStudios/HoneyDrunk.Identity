@@ -40,7 +40,7 @@ jobs:
           # SqlPackage 170.5.96 still targets .NET 10; application builds use global.json.
           dotnet-version: |
             10.0.404
-            11.0.100
+            11.0.101
       - name: Build the Azure SQL DACPAC
         run: |
           dotnet tool restore
@@ -93,7 +93,7 @@ jobs:
           # SqlPackage 170.5.96 still targets .NET 10; application builds use global.json.
           dotnet-version: |
             10.0.404
-            11.0.100
+            11.0.101
       - run: dotnet tool restore
       - uses: azure/login@v2
         with:

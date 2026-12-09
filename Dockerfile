@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/dotnet/sdk:11.0.100-resolute AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0.101-resolute AS build
 # CVE-2026-109518: bootstrap Ubuntu's APT fix with retries disabled, as Canonical recommends.
 RUN apt-get -o Acquire::Retries=0 update \
     && apt-get -o Acquire::Retries=0 install -y --no-install-recommends --only-upgrade '?source-package(^apt$)' \
@@ -11,7 +11,7 @@ RUN dotnet restore src/HoneyDrunk.Identity.Api/HoneyDrunk.Identity.Api.csproj --
     && dotnet publish src/HoneyDrunk.Identity.Api/HoneyDrunk.Identity.Api.csproj \
        -c Release --no-restore -o /app/publish /p:UseAppHost=false
 
-FROM mcr.microsoft.com/dotnet/aspnet:11.0.0-resolute AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:11.0.1-resolute AS runtime
 # CVE-2026-109518: bootstrap Ubuntu's APT fix with retries disabled, as Canonical recommends.
 RUN apt-get -o Acquire::Retries=0 update \
     && apt-get -o Acquire::Retries=0 install -y --no-install-recommends --only-upgrade '?source-package(^apt$)' \
