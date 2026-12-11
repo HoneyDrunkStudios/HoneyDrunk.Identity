@@ -9,6 +9,7 @@
     <PackageReference Include="HoneyDrunk.Audit.Data" Version="0.3.0" />
     <PackageReference Include="HoneyDrunk.Data.EntityFramework" Version="0.8.0" />
     <PackageReference Include="HoneyDrunk.Data.Outbox" Version="0.8.0" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="11.0.1" />
     <!-- SqlClient 7 separates Entra authentication from the core driver. -->
     <PackageReference Include="Microsoft.Data.SqlClient" Version="8.0.0" />

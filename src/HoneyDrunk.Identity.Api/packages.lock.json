@@ -337,8 +337,8 @@
       },
       "Microsoft.Bcl.Cryptography": {
         "type": "Transitive",
-        "resolved": "10.0.15",
-        "contentHash": "hJw6ERV3MBPjI/nhGPAUQMLBhc0xu2UPxcUuKPgrhsGiV0uKEcZknXICvo14PL+v37U9SdZFCUYo19qbkvLg3A=="
+        "resolved": "10.0.16",
+        "contentHash": "RwBTKBhOWE9vu8iX9RQPoEooRSaBwGdQMK+fRRjzan21cmjstnitC5d31xmxzdtXnpxXSFVhw1GZFOIo7NTHkA=="
       },
       "Microsoft.Bcl.HashCode": {
         "type": "Transitive",
@@ -717,6 +717,7 @@
           "HoneyDrunk.Data.EntityFramework": "[0.8.0, )",
           "HoneyDrunk.Data.Outbox": "[0.8.0, )",
           "HoneyDrunk.Identity.Abstractions": "[0.1.0-alpha.5, )",
+          "Microsoft.Bcl.Cryptography": "[10.0.16, )",
           "Microsoft.Data.SqlClient": "[8.0.0, )",
           "Microsoft.Data.SqlClient.Extensions.Azure": "[8.0.0, )",
           "Microsoft.EntityFrameworkCore.SqlServer": "[11.0.1, )",
@@ -732,6 +733,7 @@
           "HoneyDrunk.Auth": "[0.6.2, )",
           "HoneyDrunk.Identity.Abstractions": "[0.1.0-alpha.5, )",
           "HoneyDrunk.Kernel": "[0.8.2, )",
+          "Microsoft.Bcl.Cryptography": "[10.0.16, )",
           "Microsoft.IdentityModel.Protocols.OpenIdConnect": "[8.25.0, )"
         }
       }
