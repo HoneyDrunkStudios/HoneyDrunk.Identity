@@ -1,3 +1,4 @@
+using Azure.Core;
 using HoneyDrunk.Identity.Api.Configuration;
 using HoneyDrunk.Telemetry.Abstractions.Conventions;
 using Microsoft.Extensions.Configuration;
@@ -19,6 +20,8 @@ namespace HoneyDrunk.Identity.Tests.Health;
 /// <param name="output">The test output helper.</param>
 public sealed class TelemetryExportTests(ITestOutputHelper output)
 {
+    private static readonly string[] Signals = ["traces", "metrics", "logs"];
+
     /// <summary>All signals reach their distinct Pulse path with HoneyDrunk resource identity.</summary>
     /// <param name="basePath">Collector path with or without a trailing separator.</param>
     /// <returns>The asynchronous verification.</returns>
@@ -27,6 +30,54 @@ public sealed class TelemetryExportTests(ITestOutputHelper output)
     [InlineData("otlp/")]
     public async Task ExportsAllSignalsToDistinctHttpPaths(string basePath)
     {
+        var received = await this.Export(basePath, audience: null, credential: null);
+
+        foreach (var signal in Signals)
+        {
+            Assert.True(received.TryGetValue($"/otlp/v1/{signal}", out var export), $"Missing {signal} export");
+            Assert.Contains("honeydrunk-identity", Encoding.UTF8.GetString(export!.Body));
+            Assert.Null(export.Authorization);
+        }
+
+        Assert.DoesNotContain("/otlp/", received.Keys);
+    }
+
+    /// <summary>With a Pulse audience every signal carries one cached Entra bearer token.</summary>
+    /// <returns>The asynchronous verification.</returns>
+    [Fact]
+    public async Task SignsEverySignalWithOneCachedToken()
+    {
+        var credential = new PulseAccessTokenTests.CountingCredential(TimeProvider.System, TimeSpan.FromHours(1));
+
+        var received = await this.Export("otlp/", audience: "pulse-audience", credential);
+
+        foreach (var signal in Signals)
+        {
+            Assert.True(received.TryGetValue($"/otlp/v1/{signal}", out var export), $"Missing {signal} export");
+            Assert.Equal("Bearer token-1", export!.Authorization);
+        }
+
+        Assert.Equal(1, credential.Calls);
+        Assert.Equal(["pulse-audience/.default"], credential.Scopes);
+    }
+
+    /// <summary>A bearer token is never sent over plain HTTP to a remote collector.</summary>
+    [Fact]
+    public void RefusesToSignForAPlainHttpRemoteCollector()
+    {
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["OTEL_EXPORTER_OTLP_ENDPOINT"] = "http://pulse.example.test/otlp/",
+            ["Pulse:Audience"] = "pulse-audience",
+        }).Build();
+
+        var error = Assert.Throws<InvalidOperationException>(() =>
+            new ServiceCollection().AddIdentityTelemetry(config, "verification"));
+        Assert.Contains("HTTPS", error.Message, StringComparison.Ordinal);
+    }
+
+    private async Task<ConcurrentDictionary<string, Received>> Export(string basePath, string? audience, TokenCredential? credential)
+    {
         using var portReservation = new TcpListener(IPAddress.Loopback, 0);
         portReservation.Start();
         var port = ((IPEndPoint)portReservation.LocalEndpoint).Port;
@@ -34,7 +85,7 @@ public sealed class TelemetryExportTests(ITestOutputHelper output)
         using var listener = new HttpListener();
         listener.Prefixes.Add($"http://localhost:{port}/");
         listener.Start();
-        var received = new ConcurrentDictionary<string, byte[]>();
+        var received = new ConcurrentDictionary<string, Received>();
         var receive = Task.Run(async () =>
         {
             try
@@ -44,7 +95,7 @@ public sealed class TelemetryExportTests(ITestOutputHelper output)
                     var context = await listener.GetContextAsync();
                     using var body = new MemoryStream();
                     await context.Request.InputStream.CopyToAsync(body);
-                    received[context.Request.Url!.AbsolutePath] = body.ToArray();
+                    received[context.Request.Url!.AbsolutePath] = new Received(body.ToArray(), context.Request.Headers["Authorization"]);
                     context.Response.ContentType = "application/x-protobuf";
                     context.Response.ContentLength64 = 0;
                     context.Response.Close();
@@ -64,10 +115,11 @@ public sealed class TelemetryExportTests(ITestOutputHelper output)
             var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["OTEL_EXPORTER_OTLP_ENDPOINT"] = $"http://localhost:{port}/{basePath}",
+                ["Pulse:Audience"] = audience,
             }).Build();
             var services = new ServiceCollection();
             services.AddLogging();
-            services.AddIdentityTelemetry(config, "verification");
+            services.AddIdentityTelemetry(config, "verification", credential);
             using var provider = services.BuildServiceProvider();
             var traces = provider.GetRequiredService<TracerProvider>();
             var metrics = provider.GetRequiredService<MeterProvider>();
@@ -83,13 +135,7 @@ public sealed class TelemetryExportTests(ITestOutputHelper output)
             var deadline = DateTime.UtcNow.AddSeconds(15);
             while (!received.ContainsKey("/otlp/v1/logs") && DateTime.UtcNow < deadline)
                 await Task.Delay(100);
-            foreach (var signal in new[] { "traces", "metrics", "logs" })
-            {
-                Assert.True(received.TryGetValue($"/otlp/v1/{signal}", out var payload), $"Missing {signal} export");
-                Assert.Contains("honeydrunk-identity", Encoding.UTF8.GetString(payload!));
-            }
-
-            Assert.DoesNotContain("/otlp/", received.Keys);
+            return received;
         }
         finally
         {
@@ -97,4 +143,6 @@ public sealed class TelemetryExportTests(ITestOutputHelper output)
             await receive;
         }
     }
+
+    private sealed record Received(byte[] Body, string? Authorization);
 }

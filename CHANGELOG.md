@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- Sign OTLP exports to Pulse with a cached Microsoft Entra token from the app's managed identity when `Pulse__Audience` is set, so the collector stores Identity's telemetry. Sign-in failures fall back to an anonymous export and retry after one minute.
+
 ## [0.1.0-alpha.5] - 2026-11-05
 
 - Align server SQL implementation names and focused persistence roles with Standards 0.4.3. Preserve lifecycle authorization, shared-context transactions, delivery acknowledgment and HTTP/client contracts. Serialize only disposable test-database provisioning to avoid SQL model-lock contention.

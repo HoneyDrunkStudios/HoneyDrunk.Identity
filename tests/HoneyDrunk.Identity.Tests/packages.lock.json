@@ -1265,6 +1265,7 @@
       "honeydrunk.identity.api": {
         "type": "Project",
         "dependencies": {
+          "Azure.Identity": "[1.21.0, )",
           "HoneyDrunk.Data.Outbox.Dispatcher": "[0.8.0, )",
           "HoneyDrunk.Identity": "[1.0.0, )",
           "HoneyDrunk.Identity.Providers.Entra": "[1.0.0, )",

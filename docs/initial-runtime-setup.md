@@ -101,6 +101,17 @@ The checked-in Development endpoint uses the standard HTTP receiver at
 The transport test sends real protobuf for all three signals to a loopback
 receiver; it does not claim remote dashboard retention.
 
+`Pulse__Audience` is the client ID of the collector's Entra app registration (an
+ID, not a secret; keep it in app settings, not source). When it is set, every
+export carries a Microsoft Entra token for `<audience>/.default` from the app's
+managed identity (`DefaultAzureCredential`), which the collector requires before
+it stores telemetry in Azure Monitor. One token serves every batch until five
+minutes before it expires (or the credential's refresh hint). A failed sign-in
+sends the batch without a token, logs a warning without token data and retries
+after one minute. A token is sent only to an HTTPS or loopback endpoint. Unset,
+exports stay anonymous; the collector then forwards them to its other sinks but
+does not store them.
+
 ## Acceptance and cleanup
 
 Verify baked release headers on both health paths, SQL readiness, a real customer
